@@ -8,7 +8,11 @@ import static org.mockito.Mockito.withSettings;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+
+import org.joda.time.DateTime;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Disabled;
@@ -20,6 +24,8 @@ import com.cumulocity.rest.representation.event.EventRepresentation;
 import com.cumulocity.rest.representation.inventory.ManagedObjectRepresentation;
 import com.cumulocity.sdk.client.alarm.AlarmApi;
 import com.cumulocity.sdk.client.event.EventApi;
+import com.cumulocity.sdk.client.event.EventCollection;
+import com.cumulocity.sdk.client.event.PagedEventCollectionRepresentation;
 import com.cumulocity.sdk.client.inventory.InventoryApi;
 
 import cumulocity.microservice.service.request.mgmt.controller.ServiceRequestPostRqBody;
@@ -110,10 +116,43 @@ class ServiceRequestServiceC8yTest {
 		fail("Not yet implemented");
 	}
 
-	@Disabled("Disabled until implementation is done!")
 	@Test
-	void testGetAllServiceRequestByFilter() {
-		fail("Not yet implemented");
+	void testGetAllServiceRequestByFilterAppliesStatusAndPriorityFilter() {
+		List<EventRepresentation> events = List.of(
+				createServiceRequestEvent("1", "open", 1L),
+				createServiceRequestEvent("2", "closed", 1L),
+				createServiceRequestEvent("3", "open", 2L));
+
+		EventApi eventApi = mock(EventApi.class);
+		EventCollection eventCollection = mock(EventCollection.class);
+		PagedEventCollectionRepresentation pagedCollection = mock(PagedEventCollectionRepresentation.class);
+		when(eventApi.getEventsByFilter(Mockito.any())).thenReturn(eventCollection);
+		when(eventCollection.get(Mockito.anyInt())).thenReturn(pagedCollection);
+		when(pagedCollection.elements(Mockito.anyInt())).thenReturn(events);
+
+		ServiceRequestServiceC8y service = new ServiceRequestServiceC8y(eventApi, null, null, null, null, null, null, null, null, null, null, null);
+
+		RequestList<ServiceRequest> byStatus = service.getAllServiceRequestByFilter(null, 10, 1, null, new String[] { "open" }, null, null, null, true, true);
+		assertEquals(List.of("1", "3"), byStatus.getList().stream().map(ServiceRequest::getId).toList());
+
+		RequestList<ServiceRequest> byPriority = service.getAllServiceRequestByFilter(null, 10, 1, null, null, new Long[] { 1L }, null, null, true, true);
+		assertEquals(List.of("1", "2"), byPriority.getList().stream().map(ServiceRequest::getId).toList());
+
+		RequestList<ServiceRequest> byBoth = service.getAllServiceRequestByFilter(null, 10, 1, null, new String[] { "open" }, new Long[] { 1L }, null, null, true, true);
+		assertEquals(List.of("1"), byBoth.getList().stream().map(ServiceRequest::getId).toList());
+	}
+
+	private static EventRepresentation createServiceRequestEvent(String id, String statusId, Long priorityOrdinal) {
+		// fragments are stored as maps, the same way the SDK parses them from the platform JSON
+		HashMap<String, String> status = new HashMap<>(Map.of("id", statusId, "name", statusId));
+		HashMap<String, Object> priority = new HashMap<>(Map.of("ordinal", priorityOrdinal, "name", "prio" + priorityOrdinal));
+		EventRepresentation event = new EventRepresentation();
+		event.setId(GId.asGId(id));
+		event.setType(ServiceRequestEventMapper.EVENT_TYPE);
+		event.setDateTime(new DateTime());
+		event.set(status, ServiceRequestEventMapper.SR_STATUS);
+		event.set(priority, ServiceRequestEventMapper.SR_PRIORITY);
+		return event;
 	}
 
 	@Disabled("Disabled until implementation is done!")

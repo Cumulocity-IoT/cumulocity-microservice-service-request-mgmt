@@ -497,11 +497,11 @@ public class ServiceRequestServiceC8y implements ServiceRequestService {
 			Predicate<ServiceRequest> filterPredicate = sr -> sr.getStatus() != null && sr.getPriority() != null;
 			
 			if(isStatusFilter) {
-				filterPredicate.and(sr -> ArrayUtils.contains(statusList, sr.getStatus().getId()));
+				filterPredicate = filterPredicate.and(sr -> ArrayUtils.contains(statusList, sr.getStatus().getId()));
 			}
-			
+
 			if(isPriorityFilter) {
-				filterPredicate.and(sr -> ArrayUtils.contains(priorityList, sr.getPriority().getOrdinal()));
+				filterPredicate = filterPredicate.and(sr -> ArrayUtils.contains(priorityList, sr.getPriority().getOrdinal()));
 			}
 						
 			return getServiceRequestByFilterAndInternalFilter(filter, filterPredicate, pageSize, pageNumber, withTotalPages, orderBy);

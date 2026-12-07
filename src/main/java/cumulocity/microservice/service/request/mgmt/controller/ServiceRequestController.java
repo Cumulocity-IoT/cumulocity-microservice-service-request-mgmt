@@ -107,7 +107,9 @@ public class ServiceRequestController {
 
 	@Operation(summary = "GET service request list", description = "Returns a list of all service requests in IoT Platform. Additional query parameters allow to filter that list. The default configuration will return all service requests which are not closed! With parameter all=true, all service requests will be returned without fillter.", tags = {})
 	@ApiResponses(value = {
-			@ApiResponse(responseCode = "200", description = "OK") })
+			@ApiResponse(responseCode = "200", description = "OK"),
+			@ApiResponse(responseCode = "422", description = "Unprocessable Entity, the source hierarchy is too large to be queried (errorCode SOURCE_HIERARCHY_TOO_LARGE). Select a lower level in the hierarchy or disable withSourceAssets / withSourceDevices.", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponseBody.class))),
+			@ApiResponse(responseCode = "500", description = "Internal Server Error, the Cumulocity platform request failed. The message contains the reason returned by the platform.", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponseBody.class))) })
 	@GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
 	public ResponseEntity<RequestList<ServiceRequest>> getServiceRequestList(
 			@Parameter(in = ParameterIn.QUERY, description = "Filter, returns all service request equal source Id", schema = @Schema()) @Valid @RequestParam(value = "sourceId", required = false) String sourceId,
